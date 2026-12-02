@@ -1,0 +1,56 @@
+name: Ollama 自选股测试
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OLLAMA_HOST: 127.0.0.1:11434
+      LLM_CHANNELS: ollama
+      LLM_OLLAMA_BASE_URL: http://127.0.0.1:11434
+      LLM_OLLAMA_MODELS: qwen3:4b
+      LITELLM_MODEL: ollama/qwen3:4b
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: 安装依赖
+        run: python -m pip install -r requirements.txt
+      - name: 启动 Ollama 并下载模型
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://ollama.com/install.sh -o "$RUNNER_TEMP/ollama-install.sh"
+          sh "$RUNNER_TEMP/ollama-install.sh"
+          if ! curl -fsS "http://$OLLAMA_HOST/api/tags" >/dev/null; then
+            ollama serve >"$RUNNER_TEMP/ollama.log" 2>&1 &
+          fi
+          curl -fsS --retry 15 --retry-connrefused "http://$OLLAMA_HOST/api/tags" >/dev/null
+          ollama pull qwen3:4b
+      - name: 分析 600868
+        run: |
+          set -euo pipefail
+          mkdir -p reports logs
+          python main.py --stocks 600868 --force-run --no-market-review --no-notify 2>&1 | tee logs/ollama-stock-test.log
+          if grep -Eiq 'Analysis unsuccessful|Analysis result marked as failed|All LLM models failed' logs/ollama-stock-test.log; then
+            exit 1
+          fi
+          test -n "$(find reports -type f -name '*.md' -size +0c -print -quit)"
+      - name: 保存报告和日志
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: ollama-stock-test
+          path: |
+            reports/
+            logs/
+            ${{ runner.temp }}/ollama.log
