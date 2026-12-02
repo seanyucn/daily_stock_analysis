@@ -14,8 +14,8 @@ jobs:
       OLLAMA_HOST: 127.0.0.1:11434
       LLM_CHANNELS: ollama
       LLM_OLLAMA_BASE_URL: http://127.0.0.1:11434
-      LLM_OLLAMA_MODELS: qwen3:4b-instruct
-      LITELLM_MODEL: ollama/qwen3:4b-instruct
+      LLM_OLLAMA_MODELS: dsa-qwen3:4b
+      LITELLM_MODEL: ollama/dsa-qwen3:4b
       PYTHONUNBUFFERED: '1'
       PER_STOCK_TIMEOUT_SECONDS: '1200'
     steps:
@@ -37,6 +37,11 @@ jobs:
           fi
           curl -fsS --retry 15 --retry-connrefused "http://$OLLAMA_HOST/api/tags" >/dev/null
           ollama pull qwen3:4b-instruct
+          cat >"$RUNNER_TEMP/Modelfile" <<'MODEL'
+          FROM qwen3:4b-instruct
+          PARAMETER num_ctx 12288
+          MODEL
+          ollama create dsa-qwen3:4b -f "$RUNNER_TEMP/Modelfile"
       - name: 分析 600868
         run: |
           set -euo pipefail
