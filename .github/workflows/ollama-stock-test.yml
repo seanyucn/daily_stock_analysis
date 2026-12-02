@@ -14,8 +14,8 @@ jobs:
       OLLAMA_HOST: 127.0.0.1:11434
       LLM_CHANNELS: ollama
       LLM_OLLAMA_BASE_URL: http://127.0.0.1:11434
-      LLM_OLLAMA_MODELS: qwen3:4b
-      LITELLM_MODEL: ollama/qwen3:4b
+      LLM_OLLAMA_MODELS: qwen3:4b-instruct
+      LITELLM_MODEL: ollama/qwen3:4b-instruct
       PYTHONUNBUFFERED: '1'
       PER_STOCK_TIMEOUT_SECONDS: '1200'
     steps:
@@ -36,7 +36,7 @@ jobs:
             ollama serve >"$RUNNER_TEMP/ollama.log" 2>&1 &
           fi
           curl -fsS --retry 15 --retry-connrefused "http://$OLLAMA_HOST/api/tags" >/dev/null
-          ollama pull qwen3:4b
+          ollama pull qwen3:4b-instruct
       - name: 分析 600868
         run: |
           set -euo pipefail
