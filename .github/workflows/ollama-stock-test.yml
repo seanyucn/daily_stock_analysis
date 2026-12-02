@@ -14,9 +14,10 @@ jobs:
       OLLAMA_HOST: 127.0.0.1:11434
       LLM_CHANNELS: ollama
       LLM_OLLAMA_BASE_URL: http://127.0.0.1:11434
-      LLM_OLLAMA_MODELS: qwen3:4b
-      LITELLM_MODEL: ollama/qwen3:4b
+      LLM_OLLAMA_MODELS: qwen2.5:1.5b
+      LITELLM_MODEL: ollama/qwen2.5:1.5b
       PYTHONUNBUFFERED: '1'
+      PER_STOCK_TIMEOUT_SECONDS: '600'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -35,7 +36,7 @@ jobs:
             ollama serve >"$RUNNER_TEMP/ollama.log" 2>&1 &
           fi
           curl -fsS --retry 15 --retry-connrefused "http://$OLLAMA_HOST/api/tags" >/dev/null
-          ollama pull qwen3:4b
+          ollama pull qwen2.5:1.5b
       - name: 分析 600868
         run: |
           set -euo pipefail
@@ -47,10 +48,13 @@ jobs:
           test -n "$(find reports -type f -name '*.md' -size +0c -print -quit)"
       - name: 保存报告和日志
         if: always()
+        run: cp "$RUNNER_TEMP/ollama.log" logs/ollama.log 2>/dev/null || true
+      - name: 上传测试产物
+        if: always()
         uses: actions/upload-artifact@v6
         with:
           name: ollama-stock-test
           path: |
             reports/
             logs/
-            ${{ runner.temp }}/ollama.log
+            logs/ollama.log
